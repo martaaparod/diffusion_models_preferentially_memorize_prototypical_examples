@@ -22,3 +22,4 @@ Contains:
 - Code for training models
 - Architectures used for the U-Net
 - Code for evaluations of generalization (FID), memorization and log-likelihood estimation of sampled images
+- Code used to create plots

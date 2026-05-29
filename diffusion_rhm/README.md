@@ -27,5 +27,14 @@ of the generated batch.
 - `--zipf_exponent`: Zipf law exponent
 - `--zipf_layer`: layer in the RHM at which the Zipf distribution is inserted (all other layers are uniformly 
 distributed)
+
+Every layer in the RHM is uniformly distributed excluding the corresponding `--zipf_layer`, where we instead sample 
+rules according to Zipf's law. For every rule index $m^\prime \in \{1, \dotsc, m\}$,
+$$
+p(m^\prime) = \frac{(m^\prime)^{-\alpha}}{\sum_{k=1}^{m} k^{-\alpha}},
+$$
+where $\alpha$ denotes the Zipf exponent. The same distribution is applied to the rules of all symbols belonging to the 
+target layer.
+
 - `--unique`: whether enforcing uniqueness of samples when introducing Zipf's law in one of the layers of the hierarchy
 - `--resume_checkpoint`: whether resuming training from the latest checkpoint that corresponds to a complete epoch

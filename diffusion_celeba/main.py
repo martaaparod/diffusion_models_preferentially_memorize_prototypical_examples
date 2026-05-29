@@ -36,6 +36,11 @@ def main(args):
     train_dataset = Subset(dataset, train_idx)
     test_dataset = Subset(dataset, test_idx)
 
+    # store train and test indices for inference
+    root = Path(f'{args.results_dir}/train_size{args.train_size}')
+    root.mkdir(parents=True, exist_ok=True)
+    torch.save({'train_idx': train_idx, 'test_idx': test_idx}, f'{root}/splits.pt')
+
     test_loader = DataLoader(test_dataset, batch_size=args.batch_size, shuffle=False, num_workers=0)
 
     # initialize model
@@ -46,7 +51,6 @@ def main(args):
 
         # for loading existing checkpoint
         if args.resume_training:
-            root = Path(f'{args.results_dir}/train_size{args.train_size}')
             # find all epoch directories of the form epoch_*
             epoch_dirs = [d for d in root.glob('epoch_*') if d.is_dir()]
 
@@ -67,14 +71,12 @@ def main(args):
 
         print('Setup complete. Ready to train.')
         train_diffusion(model, train_dataset, test_loader, lr=args.lr, epochs=args.epochs, batch_size=args.batch_size,
-                        save_dir=f'{args.results_dir}/train_size{args.train_size}', resume_epoch=resume_epoch,
-                       sample_batch_size=args.sample_batch_size, sample_n_batches=args.sample_n_batches)
+                        save_dir=root, resume_epoch=resume_epoch, sample_batch_size=args.sample_batch_size,
+                        sample_n_batches=args.sample_n_batches)
         
     elif args.task == 'eval':
         X = build_training_tensor(train_dataset, device=model.device, batch_size=512)
         print('Begin loading checkpoints')
-
-        root = Path(f'{args.results_dir}/train_size{args.train_size}')
 
         # iterate through all epoch_* folders
         for epoch_dir in sorted(root.glob('epoch_*')):
