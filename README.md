@@ -1,6 +1,6 @@
 # Diffusion Models Preferentially Memorize Prototypical Examples or: Why Does My Diffusion Model Love Slop?
 
-This repository contains the code to run the experiments from the paper. 
+This repository contains the code to run the experiments from the paper available at [https://arxiv.org/pdf/2605.30642](https://arxiv.org/pdf/2605.30642). 
 The repository contains code to train a diffusion model and run experiments in 
 the RHM and CelebA.
 
@@ -23,3 +23,15 @@ Contains:
 - Architectures used for the U-Net
 - Code for evaluations of generalization (FID), memorization and log-likelihood estimation of sampled images
 - Code used to create plots
+
+---
+## Citation
+```angular2html
+@inproceedings{diffusionmodelspreferentiallymemorize,
+title={Diffusion Models Preferentially Memorize Prototypical Examples or: Why Does My Diffusion Model Love Slop?},
+author={Marta Aparicio Rodriguez, Anastasia Borovykh, Grigorios A. Pavliotis, Daniel J. Korchinski},
+booktitle={Forty-third International Conference on Machine Learning},
+year={2026},
+url={https://openreview.net/forum?id=ZIFQJumCbK}
+}
+```
