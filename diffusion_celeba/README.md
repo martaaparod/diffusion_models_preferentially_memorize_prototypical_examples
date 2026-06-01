@@ -9,7 +9,9 @@ containing all .jpg files in [diffusion_celeba](.). The path to this directory
 can be specified using `--data_dir`.
 
 To evaluate the log-likelihood of generated samples, we use a fine-tuned ConvNeXt V2 nano model.
-The checkpoint used is available here, and should be placed in [evals](evals).
+The checkpoint used is available 
+[here](https://www.dropbox.com/scl/fi/bvfj4ziu4r9oepef4wbw5/checkpoint_epoch_0006.pt?rlkey=a14hfci8j991bzffxqdaira6c&st=vqrh8ax0&dl=0), 
+and should be placed in [evals](evals).
 
 ---
 
