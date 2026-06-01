@@ -52,9 +52,11 @@ An example of the code used to produce the plots from the paper is available at
 
 - [ising_params.npz](evals/ising_params.npz): contains the $h$ and $J$ parameters of the Ising model, estimated for the 
 CelebA dataset and the attributes analyzed,
+
 $$
-\log (p(\mathbf{x})) \sim \sum_i \sigma_i \left (h_i + \sum_j J_{ij} \right ).
+\log (p(\mathbf{x})) \sim \sum_i \sigma_i \left (h_i + \sum_j J_{ij} \right).
 $$
+
 - [list_attr_celeba.txt](evals/list_attr_celeba.txt): contains the attribute labels of the CelebA dataset (downloaded from 
 [here](https://mmlab.ie.cuhk.edu.hk/projects/CelebA.html)).
 - [stats_celeba_64.npz](evals/stats_celeba_64.npz): contains the precomputed statistics of 50,000 CelebA test images 
