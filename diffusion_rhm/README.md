@@ -30,9 +30,11 @@ distributed)
 
 Every layer in the RHM is uniformly distributed excluding the corresponding `--zipf_layer`, where we instead sample 
 rules according to Zipf's law. For every rule index $m^\prime \in \{1, \dotsc, m\}$,
+
 $$
 p(m^\prime) = \frac{(m^\prime)^{-\alpha}}{\sum_{k=1}^{m} k^{-\alpha}},
 $$
+
 where $\alpha$ denotes the Zipf exponent. The same distribution is applied to the rules of all symbols belonging to the 
 target layer.
 
