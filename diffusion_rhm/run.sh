@@ -5,11 +5,11 @@ insert_m=4
 insert_v=6
 insert_train=20000
 insert_zipf_exponent=1
-insert_zipf_layer=1
+insert_zipf_layer=2
 insert_tuple_size=2
 insert_num_layers=4
 
-insert_width=4096
+insert_width=1024
 insert_n_trajectories=32
 insert_batch_size=32
 insert_n_epoch=55000

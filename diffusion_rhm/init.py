@@ -27,6 +27,8 @@ def init_data(args, trainloader_shuffle=True):
     if args.dataset == "rhm":
         # create distribution for rules according to Zipf parameter
         probability = None
+        # for computation of partial memorization
+        path_unique_subtuple_count = None
 
         if args.zipf_exponent is not None:
             assert args.zipf_layer is not None, "zipf law requires layer of application"
@@ -39,6 +41,9 @@ def init_data(args, trainloader_shuffle=True):
             for i in range(args.num_synonyms):
                 zipf_prob[i] = (i + 1) ** (- float(args.zipf_exponent))
             probability[args.zipf_layer - 1] = zipf_prob / zipf_prob.sum()
+
+            if args.zipf_layer == 2:
+                path_unique_subtuple_count = f'./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}/unique_subtuple_count.pt'
 
         dataset = datasets.RandomHierarchyModel(
             num_features=args.num_features,  # vocabulary size
@@ -55,6 +60,7 @@ def init_data(args, trainloader_shuffle=True):
             replacement=args.replacement,
             probability=probability,
             unique=args.unique,
+            path_unique_subtuple_count=path_unique_subtuple_count
         )
         rules = dataset.get_rules()
 

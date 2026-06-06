@@ -121,6 +121,9 @@ def sample_data_from_labels_per_sample(labels, rules, probability):
     # for storing rule frequencies per sample
     rule_freqs_per_sample = []
 
+    # for collecting number of unique tuples per rule at second highest level of the hierarchy
+    ind_subtuples = None
+
     for l in range(L):
         chosen_rule = torch.multinomial(probability[l], features.numel(), replacement=True).reshape(features.shape)
         chosen_probs = probability[l][chosen_rule]
@@ -137,6 +140,9 @@ def sample_data_from_labels_per_sample(labels, rules, probability):
         j = chosen_rule.reshape(batch_size, -1)
         idx = i * m + j
 
+        if l == 1:
+            ind_subtuples = idx
+
         freq = torch.zeros(batch_size, vm, dtype=torch.long)
         freq.scatter_add_(1, idx, torch.ones_like(idx))
         rule_freqs_per_sample.append(freq)
@@ -144,10 +150,10 @@ def sample_data_from_labels_per_sample(labels, rules, probability):
         # hierarchy transition
         features = rules[l][features, chosen_rule].flatten(start_dim=1)
 
-    return features, labels, rule_freqs_per_sample, logprob
+    return features, labels, rule_freqs_per_sample, logprob, ind_subtuples
 
 
-def filter_unique(features, labels, logprob, rule_freqs_per_sample, seen):
+def filter_unique(features, labels, rule_freqs_per_sample, logprob, ind_subtuples, seen):
     """
     Removes duplicate feature rows and filters all associated statistics
     Keeps first occurrence of each unique feature
@@ -176,15 +182,16 @@ def filter_unique(features, labels, logprob, rule_freqs_per_sample, seen):
     features = features[keep_indices]
     labels = labels[keep_indices]
     logprob = logprob[keep_indices]
+    ind_subtuples = ind_subtuples[keep_indices]
 
     rule_freqs_per_sample = [
         r[keep_indices] for r in rule_freqs_per_sample
     ]
 
-    return features, labels, rule_freqs_per_sample, logprob
+    return features, labels, rule_freqs_per_sample, logprob, ind_subtuples
 
 
-def sample_unique_data_from_labels(target_size, num_classes, rules, probability):
+def sample_unique_data_from_labels(target_size, num_classes, rules, probability, train_length, path_unique_subtuple_count):
     """
     Generates target_size unique samples from RHM according to the sampling rules and probability
     1. Generates a batch
@@ -196,8 +203,9 @@ def sample_unique_data_from_labels(target_size, num_classes, rules, probability)
 
     all_features = []
     all_labels = []
-    all_logprob = []
     all_rule_freqs = []
+    all_logprob = []
+    all_ind_subtuples = []
 
     collected = 0
 
@@ -209,37 +217,72 @@ def sample_unique_data_from_labels(target_size, num_classes, rules, probability)
         labels = generate_labels(remaining, num_classes)
 
         # sample batch
-        features, labels, rule_freqs, logprob = sample_data_from_labels_per_sample(labels, rules, probability)
+        features, labels, rule_freqs, logprob, ind_subtuples = sample_data_from_labels_per_sample(labels, rules, probability)
 
         # filter unique
-        out = filter_unique(features, labels, logprob, rule_freqs, seen)
+        out = filter_unique(features, labels, rule_freqs, logprob, ind_subtuples, seen)
 
         if out is None:
             continue
 
-        features, labels, rule_freqs, logprob = out
+        features, labels, rule_freqs, logprob, ind_subtuples = out
 
         # store
         all_features.append(features)
         all_labels.append(labels)
         all_logprob.append(logprob)
         all_rule_freqs.append(rule_freqs)
+        all_ind_subtuples.append(ind_subtuples)
 
         collected += features.shape[0]
 
     all_features = torch.cat(all_features, dim=0)
     all_labels = torch.cat(all_labels, dim=0)
-    all_logprob = torch.cat(all_logprob, dim=0)
+    all_logprob = torch.cat(all_logprob, dim=0)[:train_length]
+    all_ind_subtuples = torch.cat(all_ind_subtuples, dim=0)
 
-    # sum rule frequencies for data points that are not rejected
+    # save unique count to evaluate partial memorization
+    if path_unique_subtuple_count is not None:
+        save_unique_subtuple_count_per_rule(all_ind_subtuples[:train_length], all_features[:train_length],
+                                            save_path=path_unique_subtuple_count)
+
+    # sum rule frequencies for train data points that are not rejected
     final_rule_freqs = {}
     L = len(all_rule_freqs[0])
 
     for l in range(L):
-        freq_l = torch.cat([x[l] for x in all_rule_freqs], dim=0).sum(dim=0)
+        freq_l = torch.cat([x[l] for x in all_rule_freqs], dim=0)[:train_length].sum(dim=0)
         final_rule_freqs[l] = freq_l
 
     return all_features, all_labels, final_rule_freqs, all_logprob
+
+
+def save_unique_subtuple_count_per_rule(indices, features, save_path='results/unique_subtuple_count.pt'):
+    """
+    Saves the unique sub-tuples per rule according to indices
+    Args:
+    indices: a tensor of size [batch_size, i], with i being a power of s, containing the rules of each subtuple
+    features: a tensor of size [batch_size, s^L] containing the train set
+    """
+    B, pos = indices.shape
+    vm = int(indices.max().item() + 1)
+
+    counts = torch.zeros(vm)
+
+    flat_indices = indices.flatten()
+    flat_features = features.reshape(B*pos, -1)
+
+    for rule in range(vm):
+        mask = (flat_indices == rule)
+        if mask.sum() == 0:
+            continue
+        # extract subtuples sampled from rule
+        selected_subtuples = flat_features[mask]
+        unique_subtuples = torch.unique(selected_subtuples, dim=0)
+        # save count of unique subtuples
+        counts[rule] = unique_subtuples.shape[0]
+
+    torch.save(counts, save_path)
 
 
 def sample_data_from_labels_unif( labels, rules, bonus):
@@ -436,7 +479,8 @@ class RandomHierarchyModel(Dataset):
             transform=None,
             replacement=False,
             bonus={},
-            unique=True
+            unique=True,
+            path_unique_subtuple_count=None
     ):
 
         self.num_features = num_features
@@ -498,6 +542,8 @@ class RandomHierarchyModel(Dataset):
                             num_classes,
                             self.rules,
                             self.probability,
+                            train_size,
+                            path_unique_subtuple_count
                         )
                     )
                 else:

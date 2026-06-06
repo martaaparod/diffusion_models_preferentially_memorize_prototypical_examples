@@ -110,20 +110,20 @@ def train(trainloader, testloader, ddpm, optim_sched, args, eval_func={}, resume
                 if not args.grid:
                     # save model
                     torch.save(
-                        ddpm.state_dict(), f"./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf}_layer{args.layer}/{step}.pt"
+                        ddpm.state_dict(), f"./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}/{step}.pt"
                     )
 
                     # save logs
                     torch.save(
-                        {"results": log_results, "args": args, "rule_freqs": rule_freqs, "logprob": logprob},
-                        f"./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf}_layer{args.layer}/logs.pt",
+                        {"results": log_results, "args": args, "train_rule_freqs": rule_freqs, "logprob": logprob},
+                        f"./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}/logs.pt",
                     )
                 else:
                     data["args"] = args
                     data["results"] = log_results
                     data["ddpm_state"] = ddpm.state_dict()
                     if rule_freqs:
-                        data["rule_freqs"] = rule_freqs
+                        data["train_rule_freqs"] = rule_freqs
                     if logprob:
                         data["logprob"] = logprob
 

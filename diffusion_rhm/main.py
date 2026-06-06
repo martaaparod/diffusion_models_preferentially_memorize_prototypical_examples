@@ -219,6 +219,13 @@ if __name__ == "__main__":
     torch.set_default_dtype(torch.float32)
     args = parse_args()
 
+    # save path
+    directory = Path(
+        f'./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}')
+    if not directory.exists():
+        directory.mkdir(parents=True, exist_ok=True)
+        print(f'Created directory {directory}')
+
     # setup
     print('Initializing dataset')
     train_loader, test_loader, rules, dataset, rule_freqs, total_logprob_per_sample = init.init_data(args)
@@ -228,9 +235,6 @@ if __name__ == "__main__":
     bp = init.init_bp(args, rules)
     eval_func = init.init_eval_func(rules, bp, args, dataset)
 
-    directory = Path(f'./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}')
-    if not directory.exists():
-        print(f"Directory {directory} does not exist.")
 
     # sample from existing checkpoints and evaluate generated strings
     if args.eval:
@@ -264,8 +268,6 @@ if __name__ == "__main__":
             step = log_results[epoch]['step']
             ddpm.load_state_dict(torch.load(f'{directory}/{step}.pt', weights_only=False))
         else:
-            directory.mkdir(parents=True, exist_ok=True)
-            print('Created directory')
             dict_progress = None
 
 

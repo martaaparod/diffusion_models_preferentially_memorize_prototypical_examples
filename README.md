@@ -6,8 +6,9 @@ the RHM and CelebA.
 
 ---
 ## Random Hierarchy Model (RHM)
-The code provided is derived from the implementation used in *How Compositional Generalization and Creativity Improve as 
-Diffusion Models are Trained* (Favero et al., 2025) available at [https://github.com/AntonioScl/minimal_diffusion_rhm](https://github.com/AntonioScl/minimal_diffusion_rhm).
+The code provided is used to train discrete diffusion models on strings generated according to the RHM. It is derived 
+from the implementation used in *How Compositional Generalization and Creativity Improve as Diffusion Models are 
+Trained* (Favero et al., 2025) available at [https://github.com/AntonioScl/minimal_diffusion_rhm](https://github.com/AntonioScl/minimal_diffusion_rhm).
 
 Contains:
 - Code for building the RHM variants with Zipf distribution and uniqueness of samples
@@ -17,6 +18,7 @@ Contains:
 
 ---
 ## CelebA
+The code provided is used to train DDPMs on subsets of CelebA.
 
 Contains:
 - Code for training models
