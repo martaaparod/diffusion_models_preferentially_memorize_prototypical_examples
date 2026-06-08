@@ -29,6 +29,7 @@ def init_data(args, trainloader_shuffle=True):
 
         if args.zipf_exponent is not None:
             assert args.zipf_layer is not None, "zipf law requires layer of application"
+            assert 0 <= args.zipf_layer < args.num_layers, f"zipf_layer must be in [0, {args.num_layers - 1}]"
             probability = {}
             # initialize every layer to be uniformly distributed
             for l in range(args.num_layers):
@@ -37,9 +38,9 @@ def init_data(args, trainloader_shuffle=True):
             # modify probabilities at layer with Zipf distribution
             for i in range(args.num_synonyms):
                 zipf_prob[i] = (i + 1) ** (- float(args.zipf_exponent))
-            probability[args.zipf_layer - 1] = zipf_prob / zipf_prob.sum()
+            probability[args.zipf_layer] = zipf_prob / zipf_prob.sum()
 
-            if args.zipf_layer == 2:
+            if args.zipf_layer == 1:
                 path_unique_subtuple_count = f'./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}/unique_subtuple_count.pt'
 
         dataset = datasets.RandomHierarchyModel(

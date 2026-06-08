@@ -124,9 +124,9 @@ def train(trainloader, testloader, ddpm, optim_sched, args, eval_func={}, resume
                 data["args"] = args
                 data["results"] = log_results
                 data["ddpm_state"] = ddpm.state_dict()
-                if rule_freqs:
+                if rule_freqs is not None:
                     data["train_rule_freqs"] = rule_freqs
-                if logprob:
+                if logprob is not None:
                     data["logprob"] = logprob
 
                 yield data
