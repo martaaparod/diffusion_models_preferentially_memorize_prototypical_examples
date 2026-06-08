@@ -11,6 +11,7 @@ def generate_epoch_checkpoints(args):
     times = times.tolist() + [args.n_epoch]
     return list(set(times))
 
+
 def generate_step_checkpoints(args):
     max_steps = args.n_epoch * (args.train_size // args.batch_size + int( (args.train_size % args.batch_size) > 0))
     max_exp = int(math.log2(max_steps))
@@ -18,6 +19,7 @@ def generate_step_checkpoints(args):
     times = torch.logspace(0, max_exp, num_checkpoints, base=2).int()
     times = times.tolist() + [max_steps]
     return list(set(times))
+
 
 def evaluate_model(step, args, ddpm, model0, trainloader, testloader, eval_func, loss_ema=None, time_wall=None):
     ddpm.train()
@@ -28,6 +30,7 @@ def evaluate_model(step, args, ddpm, model0, trainloader, testloader, eval_func,
         x = x.to(args.device)
         loss += ddpm(x, args.n_trajectories).item() * len(x)
     loss /= num_points
+
     log_step = {}
     log_step["step"] = step
     log_step["loss"] = loss
@@ -38,7 +41,7 @@ def evaluate_model(step, args, ddpm, model0, trainloader, testloader, eval_func,
     with torch.no_grad():
         x = next(iter(trainloader))[0].to(args.device)
         x_test = next(iter(testloader))[0].to(args.device)
-        xh = ddpm.sample(10000, (x.shape[1], x.shape[2]), args.device)
+        xh = ddpm.sample(args.sample_size, (x.shape[1], x.shape[2]), args.device)
 
         for key, value in eval_func.items():
             if key == "Time_losses":
@@ -107,25 +110,24 @@ def train(trainloader, testloader, ddpm, optim_sched, args, eval_func={}, resume
                             )
                 log_results[current_epoch] = log_step
 
-                if not args.grid:
-                    # save model
-                    torch.save(
-                        ddpm.state_dict(), f"./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}/{step}.pt"
-                    )
+                # save model
+                torch.save(
+                    ddpm.state_dict(), f"./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}/{step}.pt"
+                )
 
-                    # save logs
-                    torch.save(
-                        {"results": log_results, "args": args, "train_rule_freqs": rule_freqs, "logprob": logprob},
-                        f"./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}/logs.pt",
-                    )
-                else:
-                    data["args"] = args
-                    data["results"] = log_results
-                    data["ddpm_state"] = ddpm.state_dict()
-                    if rule_freqs:
-                        data["train_rule_freqs"] = rule_freqs
-                    if logprob:
-                        data["logprob"] = logprob
+                # save logs
+                torch.save(
+                    {"results": log_results, "args": args, "train_rule_freqs": rule_freqs, "logprob": logprob},
+                    f"./results/{args.output}_ddpm_{args.dataset}_zipf{args.zipf_exponent}_layer{args.zipf_layer}/logs.pt",
+                )
+
+                data["args"] = args
+                data["results"] = log_results
+                data["ddpm_state"] = ddpm.state_dict()
+                if rule_freqs:
+                    data["train_rule_freqs"] = rule_freqs
+                if logprob:
+                    data["logprob"] = logprob
 
                 yield data
             

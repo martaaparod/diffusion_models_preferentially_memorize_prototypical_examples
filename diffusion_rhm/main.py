@@ -16,12 +16,10 @@ def parse_args() -> Dict:
     )
 
     parser.add_argument("--device", type=str, default="cuda")
-    parser.add_argument(
-        "--grid", type=bool, default=False, help="use grid for training")
-    parser.add_argument(
-        "--eval", default=False, action="store_true", help="use for evaluating checkpoints")
 
     ### Process
+    parser.add_argument(
+        "--eval", default=False, action="store_true", help="use for evaluating checkpoints")
     parser.add_argument(
         "--process",
         type=str,
@@ -127,14 +125,12 @@ def parse_args() -> Dict:
     parser.add_argument("--scheduler", type=str, default=None)
     parser.add_argument("--scheduler_time", type=int, default=None)
     parser.add_argument("--n_epoch", type=int, default=100)
-    parser.add_argument(
-        "--n_trajectories",
-        type=int,
-        default=1,
-        help="number of forward process trajectories used in the loss",
-    )
+    parser.add_argument("--n_trajectories", type=int, default=1,
+                        help="number of forward process trajectories used in the loss",)
     parser.add_argument("--resume_checkpoint", default=False, action="store_true",
                         help="whether resuming training from latest epoch")
+    parser.add_argument("--sample_size", type=int, default=10000,
+                        help="number of samples generated at each checkpoint")
 
     """
 	Output args
@@ -142,9 +138,7 @@ def parse_args() -> Dict:
     parser.add_argument("--print_period", type=int, help="period of prints, linearly spaced.", default=1000)
     parser.add_argument("--save_freq", type=int, help="frequency of saves, logarithmically spaced.", default=1)
     parser.add_argument("--loss_threshold", type=float, default=1e-3)
-    parser.add_argument(
-        "--output", type=str, required=True, help="path of the output file"
-    )
+    parser.add_argument("--output", type=str, required=True, help="path of the output file")
 
     args = parser.parse_args()
     if args.num_classes is None:
@@ -166,29 +160,6 @@ def parse_args() -> Dict:
     return args
 
 
-def run_with_grid(train_iter):
-    git = {
-        'log': subprocess.getoutput('git log --format="%H" -n 1 -z'),
-        'status': subprocess.getoutput('git status -z'),
-    }
-
-    with open(args.output, 'wb') as handle:
-        pickle.dump(args, handle)
-    saved = False
-    try:
-        for data in train_iter:
-            data['git'] = git
-            data['args'] = args
-            with open(args.output, 'wb') as handle:
-                pickle.dump(args, handle)
-                pickle.dump(data, handle)
-            saved = True
-    except KeyboardInterrupt:
-        if not saved:
-            os.remove(args.output)
-        raise
-
-
 def sample_and_analyze_substrings(ddpm, args, trainloader, testloader, eval_func):
     log_step = {}
 
@@ -198,7 +169,7 @@ def sample_and_analyze_substrings(ddpm, args, trainloader, testloader, eval_func
     with torch.no_grad():
         x = next(iter(trainloader))[0].to(args.device)
         x_test = next(iter(testloader))[0].to(args.device)
-        xh = ddpm.sample(10000, (args.num_features, args.tuple_size**args.num_layers), args.device)
+        xh = ddpm.sample(args.sample_size, (args.num_features, args.tuple_size**args.num_layers), args.device)
 
         for key, value in eval_func.items():
             if key == "Time_losses":
@@ -233,7 +204,7 @@ if __name__ == "__main__":
     ddpm.to(args.device)
     optim_sched = init.init_optimizer(ddpm, args)
     bp = init.init_bp(args, rules)
-    eval_func = init.init_eval_func(rules, bp, args, dataset)
+    eval_func = init.init_eval_func(bp, args, dataset)
 
 
     # sample from existing checkpoints and evaluate generated strings
@@ -270,13 +241,8 @@ if __name__ == "__main__":
         else:
             dict_progress = None
 
-
-        if args.grid:
-            run_with_grid(train(train_loader, test_loader, ddpm, optim_sched, args, eval_func, resume_dict=dict_progress,
-                                rule_freqs=rule_freqs, logprob=total_logprob_per_sample))
-        else:
-            for data in train(train_loader, test_loader, ddpm, optim_sched, args, eval_func, resume_dict=dict_progress,
-                              rule_freqs=rule_freqs, logprob=total_logprob_per_sample): pass
+        for data in train(train_loader, test_loader, ddpm, optim_sched, args, eval_func, resume_dict=dict_progress,
+                          rule_freqs=rule_freqs, logprob=total_logprob_per_sample): pass
 
 
 

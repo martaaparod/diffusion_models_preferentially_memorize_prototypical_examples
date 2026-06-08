@@ -10,37 +10,37 @@ import torch
 import torch.nn.functional as F
 from torch.utils.data import Dataset
 
-from .utils import dec2bin, dec2base, base2dec
+from .utils import dec2base, base2dec
 
 
 def sample_rules( v, n, m, s, L, seed=42):
-        """
-        Sample random rules for a random hierarchy model.
+    """
+    Sample random rules for a random hierarchy model.
 
-        Args:
-            v: The number of values each variable can take (vocabulary size, int).
-            n: The number of classes (int).
-            m: The number of synonymic lower-level representations (multiplicity, int).
-            s: The size of lower-level representations (int).
-            L: The number of levels in the hierarchy (int).
-            seed: Seed for generating the rules.
+    Args:
+        v: The number of values each variable can take (vocabulary size, int).
+        n: The number of classes (int).
+        m: The number of synonymic lower-level representations (multiplicity, int).
+        s: The size of lower-level representations (int).
+        L: The number of levels in the hierarchy (int).
+        seed: Seed for generating the rules.
 
-        Returns:
-            A dictionary containing the rules for each level of the hierarchy.
-        """
-        random.seed(seed)
-        tuples = list(product(*[range(v) for _ in range(s)]))
+    Returns:
+        A dictionary containing the rules for each level of the hierarchy.
+    """
+    random.seed(seed)
+    tuples = list(product(*[range(v) for _ in range(s)]))
 
-        rules = {}
-        rules[0] = torch.tensor(
-                random.sample( tuples, n*m)
-        ).reshape(n,m,-1)
-        for i in range(1, L):
-            rules[i] = torch.tensor(
-                    random.sample( tuples, v*m)
-            ).reshape(v,m,-1)
+    rules = {}
+    rules[0] = torch.tensor(
+            random.sample( tuples, n*m)
+    ).reshape(n,m,-1)
+    for i in range(1, L):
+        rules[i] = torch.tensor(
+                random.sample( tuples, v*m)
+        ).reshape(v,m,-1)
 
-        return rules
+    return rules
 
 
 def sample_data_from_labels(labels, rules, probability):

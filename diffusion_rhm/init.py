@@ -4,12 +4,9 @@ import torch
 
 import datasets
 from diffusion.ddpm import DDPM, DiscreteDDPM
-from diffusion.unet import hUNET, hUNETTimeChan, hUNETFullEmb, bpUNET
+from diffusion.unet import bpUNET
 from diffusion.evaluate_model import (
-    check_generated_pixels,
-    compute_loss_per_time,
     compute_d3pm_loss_per_time,
-    cross_entropy_tuples,
     check_rules,
     compare_with_trainset,
     hierarhical_copies,
@@ -19,7 +16,7 @@ from belief_propagation.BP_utils import BpRhm
 
 def init_data(args, trainloader_shuffle=True):
     """
-    Initialise dataset.
+    Initialize dataset.
 
     Returns:
         Two dataloaders for train and test set.
@@ -64,18 +61,6 @@ def init_data(args, trainloader_shuffle=True):
         )
         rules = dataset.get_rules()
 
-    elif args.dataset == "single_pixel":
-
-        dataset = datasets.SinglePixelModel(
-            num_features=args.num_features,
-            num_classes=args.num_classes,
-            num_synonyms=args.num_synonyms,
-            seed_rules=args.seed_rules,
-            input_format=args.input_format,
-            whitening=args.whitening,
-        )
-        rules = dataset.get_rules()
-
     else:
         raise ValueError("dataset argument is invalid!")
 
@@ -109,37 +94,7 @@ def init_model(args):
     """
     torch.manual_seed(args.seed_model)
 
-    if args.model == "hUnet":
-        assert args.filter_size is not None, "CNN model requires argument filter_size!"
-        model = hUNET(
-            input_dim=args.tuple_size**args.num_layers,
-            patch_size=args.filter_size,
-            in_channels=args.num_features,
-            width=args.width,
-            num_layers=args.depth,
-            bias=args.bias,
-        )
-    elif args.model == "hUnetTimeChan":
-        assert args.filter_size is not None, "CNN model requires argument filter_size!"
-        model = hUNETTimeChan(
-            input_dim=args.tuple_size**args.num_layers,
-            patch_size=args.filter_size,
-            in_channels=args.num_features,
-            width=args.width,
-            num_layers=args.depth,
-            bias=args.bias,
-        )
-    elif args.model == "hUnetFullEmb":
-        assert args.filter_size is not None, "CNN model requires argument filter_size!"
-        model = hUNETFullEmb(
-            input_dim=args.tuple_size**args.num_layers,
-            patch_size=args.filter_size,
-            in_channels=args.num_features,
-            width=args.width,
-            num_layers=args.depth,
-            bias=args.bias,
-        )
-    elif args.model == "bpUnet":
+    if args.model == "bpUnet":
         model = bpUNET(
             input_dim=args.tuple_size**args.num_layers,
             patch_size=args.filter_size,
@@ -199,27 +154,16 @@ def init_optimizer(model, args):
     return optimizer, scheduler
 
 
-def init_eval_func(rules, bp, args, dataset):
-    if args.dataset == "single_pixel":
-        return {
-            "Accuracy_and_frequencies": partial(
-                check_generated_pixels, rules[0].to(args.device)
-            ),
-            "Time_losses": partial(compute_loss_per_time, 10, 1),
-            "Cross-entropy_tuples": partial(
-                cross_entropy_tuples, rules[args.num_layers - 1].to(args.device)
-            ),
-        }
-    else:
-        return {
-            "Time_losses": partial(compute_d3pm_loss_per_time, 10, 1),
-            "Test_losses": partial(compute_d3pm_loss_per_time, 10, 1),
-            "True_losses": partial(compute_d3pm_loss_per_time, 10, 1, bp=bp),
-            "Fraction_of_copies": partial(compare_with_trainset, dataset[: args.train_size]),
-            "Hierarchical_copies": partial(hierarhical_copies, dataset=dataset[: args.train_size],
-                                           num_layers=args.num_layers, tuple_size=args.tuple_size),
-            "Valid_samples": partial(check_rules, bp=bp, trainset=dataset[: args.train_size]),
-        }
+def init_eval_func(bp, args, dataset):
+    return {
+        "Time_losses": partial(compute_d3pm_loss_per_time, 10, 1),
+        "Test_losses": partial(compute_d3pm_loss_per_time, 10, 1),
+        "True_losses": partial(compute_d3pm_loss_per_time, 10, 1, bp=bp),
+        "Fraction_of_copies": partial(compare_with_trainset, dataset[: args.train_size]),
+        "Hierarchical_copies": partial(hierarhical_copies, dataset=dataset[: args.train_size],
+                                       num_layers=args.num_layers, tuple_size=args.tuple_size),
+        "Valid_samples": partial(check_rules, bp=bp, trainset=dataset[: args.train_size]),
+    }
 
 
 def init_bp(args, rules):
