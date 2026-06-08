@@ -41,13 +41,6 @@ and `--sample_n_batches`, where the total number of images sampled will be `samp
 
 ---
 
-## Analyzing results
-
-An example of the code used to produce the plots from the paper is available at 
-[analysis.ipynb](analysis.ipynb). 
-
----
-
 ## Files for evaluating results
 
 - [ising_params.npz](evals/ising_params.npz): contains the $h$ and $J$ parameters of the Ising model, estimated for the 
@@ -62,3 +55,9 @@ $$
 - [stats_celeba_64.npz](evals/stats_celeba_64.npz): contains the precomputed statistics of 50,000 CelebA test images 
 (resized to $64 \times 64$) used to compute the Frechet Inception Distance (FID) of generated samples. Statistics were 
 computed using the `pytorch_fid` package with the default Inception-v3 features (2048-dimensional embeddings).
+
+---
+
+## Analysis
+
+An example of the code used to produce the plots from the paper is available at [analysis.ipynb](analysis.ipynb). 
