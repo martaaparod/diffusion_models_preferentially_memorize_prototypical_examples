@@ -44,7 +44,7 @@ and `--sample_n_batches`, where the total number of images sampled will be `samp
 ## Files for evaluating results
 
 - [ising_params.npz](evals/ising_params.npz): contains the $h$ and $J$ parameters of the Ising model, estimated for the 
-CelebA dataset and the attributes analyzed,
+CelebA dataset and the attributes analyzed (indices 21 and 37 of CelebA attributes are excluded),
 
 $$
 \log (p(\mathbf{x})) \sim \sum_i \sigma_i \left (h_i + \sum_j J_{ij} \right).
